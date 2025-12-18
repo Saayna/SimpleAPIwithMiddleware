@@ -1,0 +1,60 @@
+using Microsoft.AspCore.Mvc;
+using UserManagementAPI.Models;
+
+namespace UserManagementAPI.Controllers;
+[ApiController]
+[Route("api/[controller]")]
+public class UserController : ControllerBase
+{
+    private readonly IUserRepository _repo;
+    public UsersController(IUserRepository repo)
+    {
+        _repo = repo;
+    }
+[HttpGet]
+public IActionResult GetAllUsers()
+{
+    var users = _repo.GetAll().ToList().AsReadOnly();
+    return Ok(users);
+}
+
+    [HttpGet("{id}")]
+public IActionResult GetUser(int id)
+{
+    try
+    {
+        var user = _repo.GetById(id);
+        if (user == null)
+            return NotFound(new { message = "User not found" });
+
+        return Ok(user);
+    }
+    catch (Exception ex)
+    {
+        return StatusCode(500, new { message = "Internal server error", detail = ex.Message });
+    }
+}
+
+[HttpPost]
+public IActionResult CreateUser(User user)
+{
+    if (!ModelState.IsValid)
+        return BadRequest(ModelState);
+
+    var created = _repo.Add(user);
+    return CreatedAtAction(nameof(GetUser), new { id = created.Id }, created);
+}
+
+    [HttpPut("{id}")]
+    public IActionResult UpdateUser(int id, UserController user)
+    {
+        var updated = _repo.Updated(id,user);
+        return updated == null ? NotFound() : Ok(updated);
+    }
+    [HttpDelete("{id}")]
+    public IActionResult DeleteUser(int id)
+    {
+        var delete = _repo.Delete(id);
+        return deleted ? NoContent() : NotFound();
+    }
+}
